@@ -31,6 +31,13 @@ jobs:
     name: sync with sunnypilot/staging-chestnut
     runs-on: ubuntu-latest
     if: github.repository == 'chiachunli08/openpilot'
+    env:
+      # This job only rewrites commits and pushes them; it never needs the
+      # actual LFS file contents. Upstream snapshots can reference LFS objects
+      # that are missing from the HuggingFace store (e.g. a model blob that was
+      # never uploaded). Smudging those objects makes `git reset --hard` abort
+      # with "smudge filter lfs failed", so leave LFS pointers in the worktree.
+      GIT_LFS_SKIP_SMUDGE: "1"
 
     steps:
       - name: Configure git
