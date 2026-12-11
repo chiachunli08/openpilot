@@ -39,7 +39,7 @@
 - `mebcan.py`: `create_aeb_control`/`create_aeb_hud`/`create_radar_objects`
 - `vw_meb.dbc` / `vw_meb_2024.dbc`: AWV_03 전체 시그널 + MEB_AWV_01
 - `safety_volkswagen_meb.h`: DISABLE_RADAR tx 허용목록(AWV_03/MEB_AWV_01/Strukturen_01/0x700)
-- `car.capnp`: `radarDisableFailed @85`
+- `car.capnp`: `radarDisableFailed @142`
 
 ## 검증 상태 (이 환경에서 가능한 것만)
 

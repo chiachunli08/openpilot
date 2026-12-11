@@ -143,7 +143,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     audioTurn @122;
     radarCutin @123;
     radarStationaryLead @124;
-    leadCarMoving @126;
+    leadCarMoving @134;
     trafficSignGreen @100;
     trafficSignChanged @101;
     turningLeft @102;
@@ -171,7 +171,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     pandaCanFault @132;
     stockSccFault @133;
 
-    radarDisableFailed @125;  # VW MEB DISABLE_RADAR: stock radar knockout failed
+    radarDisableFailed @135;  # VW MEB DISABLE_RADAR: stock radar knockout failed
 
     soundsUnavailableDEPRECATED @47;
   }
