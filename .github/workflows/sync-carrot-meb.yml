@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add upstream https://github.com/geniuth/openpilot.git
+          git remote add upstream https://github.com/ajouatom/openpilot.git
           git fetch --no-tags upstream refs/heads/carrot-wip:refs/remotes/upstream/carrot-wip
 
           old_head="$(git rev-parse HEAD)"
