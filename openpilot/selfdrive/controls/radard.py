@@ -14,6 +14,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.common.simple_kalman import KF1D
 
 from opendbc.car import structs
+from opendbc.car.hyundai.ioniq5_radar import SCC_TRACK_ID_START
 from opendbc.car.hyundai.values import HyundaiFlags
 from opendbc.sunnypilot.car.hyundai.values import HyundaiFlagsSP
 
@@ -157,9 +158,19 @@ def get_RadarState_from_vision(lead_msg: capnp._DynamicStructReader, v_ego: floa
 def get_lead(v_ego: float, ready: bool, tracks: dict[int, Track], lead_msg: capnp._DynamicStructReader,
              model_v_ego: float, lead_prob: float, CP: structs.CarParams, CP_SP: structs.CarParamsSP,
              low_speed_override: bool = True) -> dict[str, Any]:
+  ioniq5_camera_scc = CP.brand == "hyundai" and bool(CP_SP.flags & HyundaiFlagsSP.IONIQ_5_CAMERA_SCC)
   # Determine leads, this is where the essential logic happens
   if len(tracks) > 0 and ready and lead_prob > .5:
-    track = match_vision_to_track(v_ego, lead_msg, tracks)
+    if ioniq5_camera_scc:
+      front_tracks = {identifier: track for identifier, track in tracks.items()
+                      if identifier < SCC_TRACK_ID_START and abs(track.yRel + lead_msg.y[0]) < 2.0}
+      track = match_vision_to_track(v_ego, lead_msg, front_tracks) if front_tracks else None
+      if track is None and abs(lead_msg.y[0]) < 1.0:
+        track = next((candidate for identifier, candidate in tracks.items() if identifier >= SCC_TRACK_ID_START and
+                      abs(candidate.dRel - (lead_msg.x[0] - RADAR_TO_CAMERA)) < 5.0 and
+                      abs(candidate.vLead - lead_msg.v[0]) < 3.0), None)
+    else:
+      track = match_vision_to_track(v_ego, lead_msg, tracks)
   else:
     track = None
 
@@ -170,7 +181,7 @@ def get_lead(v_ego: float, ready: bool, tracks: dict[int, Track], lead_msg: capn
   elif (track is None) and ready and (lead_prob > .5):
     lead_dict = get_RadarState_from_vision(lead_msg, v_ego, model_v_ego, lead_prob)
 
-  if low_speed_override:
+  if low_speed_override and not ioniq5_camera_scc:
     low_speed_tracks = [c for c in tracks.values() if c.potential_low_speed_lead(v_ego)]
     if len(low_speed_tracks) > 0:
       closest_track = min(low_speed_tracks, key=lambda c: c.dRel)
@@ -184,7 +195,10 @@ def get_lead(v_ego: float, ready: bool, tracks: dict[int, Track], lead_msg: capn
 
 def get_custom_yrel(CP: structs.CarParams, CP_SP: structs.CarParamsSP, lead_dict: dict[str, Any],
                     lead_msg: capnp._DynamicStructReader) -> dict[str, Any]:
-  if CP.brand == "hyundai" and (CP_SP.flags & HyundaiFlagsSP.ENHANCED_SCC or
+  if CP.brand == "hyundai" and CP_SP.flags & HyundaiFlagsSP.IONIQ_5_CAMERA_SCC:
+    if lead_dict['radarTrackId'] >= SCC_TRACK_ID_START:
+      lead_dict['yRel'] = float(-lead_msg.y[0])
+  elif CP.brand == "hyundai" and (CP_SP.flags & HyundaiFlagsSP.ENHANCED_SCC or
                                 CP.flags & (HyundaiFlags.CANFD_CAMERA_SCC | HyundaiFlags.CAMERA_SCC)):
     lead_dict['yRel'] = float(-lead_msg.y[0])
 
