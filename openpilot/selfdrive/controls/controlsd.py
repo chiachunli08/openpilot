@@ -183,7 +183,7 @@ class Controls:
       'lateralManeuverPlan',
       'carState',
       'carOutput',
-      'driverMonitoringState',
+      # SP-FORK (m3-nodm-sp): driverMonitoringState removed — dmonitoringd disabled
       'onroadEvents',
       'driverAssistance',
     ] + (['aolAxisState', 'aolSafetyWire'] if self.aol_replay or self.ordinary_axis_ack_required else [])
@@ -878,7 +878,7 @@ class Controls:
             and not CS.regenBraking
             and not any(str(button.type) == 'cancel' for button in CS.buttonEvents)
             and not any(event.softDisable or event.immediateDisable for event in self.sm['onroadEvents'])
-            and not self.sm['driverMonitoringState'].noResponseForceDecel
+            # SP-FORK (m3-nodm-sp): DM disabled, noResponseForceDecel check removed
           ),
           controller=self.LaC,
           native_required=bool(self.aol_replay or getattr(self, 'ordinary_axis_ack_required', False)),
@@ -1094,7 +1094,10 @@ class Controls:
     cs.upAccelCmd = float(self.LoC.pid.p)
     cs.uiAccelCmd = float(self.LoC.pid.i)
     cs.ufAccelCmd = float(self.LoC.pid.f)
-    cs.forceDecel = bool(self.sm['driverMonitoringState'].noResponseForceDecel or (self.sm['selfdriveState'].state == State.softDisabling))
+    cs.forceDecel = bool(
+      # SP-FORK (m3-nodm-sp): DM disabled, noResponseForceDecel always False
+      False or
+      (self.sm['selfdriveState'].state == State.softDisabling))
 
     # trigger the car's stock driver monitoring escalation
     CC.driverMonitoringEscalation = cs.forceDecel
