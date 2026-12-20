@@ -5,6 +5,8 @@
 
 [English](../en/settings.md)
 
+블루투스 OBD 동글은 [당근웹](carrot-web.md)의 블루투스 화면에서 선택합니다. 선택한 주소는 기기에 저장됩니다. 사용 안 함을 선택하거나 기기를 삭제하면 연결을 중단하고 저장된 선택을 지웁니다.
+
 CarrotAssist 0.2.8의 **폰 직접 음성**에서는 “가속도 설정을 찾아줘”로 관련 항목을 볼 수 있습니다. 기기에서 설정값 조회·변경을 한 번 허용하면 “가속도 설정 0을 240으로 바꿔줘”처럼 이름과 정수를 지정해 변경할 수 있습니다. ChatGPT 계정이나 MCP 등록은 필요 없습니다. 같은 음성 세션에서 “첫 번째 거 240으로 바꿔줘”라고 해도 됩니다. [폰 직접 음성 사용법](carrot-assist.md)
 
 Android [CarrotAssist](carrot-assist.md)에서는 ChatGPT로 설정을 찾고 설명을 듣거나 화면을 열 수 있습니다. 기기와 ChatGPT 양쪽에서 별도 허용하면 현재 값을 조회하고, 대상과 값·증감량이 명확한 명령은 범위 검사 후 재질문 없이 변경합니다(중계 서버0.7.3). 예를 들어 “가속도설정 0을 240으로 변경해”는 저장값을 확인한 뒤 결과만 안내합니다. 모호한 요청이나 AI 추천값은 확인하며, 범위 밖이면 변경하지 않습니다. 지원하는 주행 관련 설정도 같은 방식으로 변경할 수 있습니다. 최초 권한 허용만 정차·주행 보조 해제 상태에서 진행하며, 각 설정의 실제 반영 시점은 기존과 같습니다.
@@ -286,6 +288,8 @@ VW MEB(ID.4 포함)에도 수동 조향비와 학습 비율이 적용됩니다. 
 | [추종응답성](cruise-gap.md#lead-response) | `LeadAccelResponse`, `LeadAccelResponseTF1`–`LeadAccelResponseTF4` | 모든 차간 단계의 앞차 출발·가속 추종과 접근 반응 |
 | [당근 크루즈](cruise-gap.md#carrot-cruise) | `CruiseEcoControl`, `CruiseCoastingPercent`, `CarrotCruiseMode`, `CarrotCruiseDecel`, `CarrotCruiseAtcDecel` | 연비 제어, 진입 기준속도를 고정하는 코스팅 여유(기본 0%: 기존 제어), 당근 크루즈 감속 특성 |
 
+기본값 0을 유지하면 기존 크루즈를 사용합니다. [당근크루즈모드](cruise-gap.md#carrot-cruise) 3을 선택하면 일반 크루즈 작동 중 신호 정지 계획이나 가까운 회전·분기 안내에 따라 Parallax가 가감속과 조향을 보조합니다.
+
 `MyDrivingMode`는 `1` 연비, `2` 안전, `3` 일반, `4` 고속 모드입니다. 고속 모드는 신호 감지를 무시하고 가속 성향을 높이므로 모드 이름만 보고 선택하지 말고 설명을 확인하세요.
 
 모드별 앞차 반응 상한은 연비 2, 안전 3이며 일반·고속은 선택값을 유지합니다. 공통값과 TF별 반응을 먼저 선택한 뒤 적용하고 낮은 값과 0은 올리지 않습니다. TF 배율은 연비 ×1.1·안전 ×1.2를 유지하며 모드 여유는 복귀 때 서서히 줄입니다. 자동전환은 정지 접근·지속 서행에서 안전을 선택합니다. 정지 접근이 아니며 앞차 가속도가 1.0m/s² 초과로 약 0.5초 유지되면 일반/연비로 복귀하고, 그 외에는 흐름 회복 3초 또는 앞차 없이 15km/h 이상 주행 4초를 확인합니다.
@@ -390,13 +394,15 @@ Jetson HUD에는 `jetSON` 아래에 Jetson 내부 센서의 최고 온도가 표
 
 | 중분류 | 파라미터 | 용도 |
 |---|---|---|
-| 정보 표시 | `ShowDebugUI`, `ShowTpms`, `ShowDateTime`, `ShowPathEnd`, `ShowDeviceState`, `ShowLaneInfo`, `ShowRadarInfo`, `ShowRouteInfo`, `ShowPlotMode` | 주행 화면의 디버그, 타이어, 시간, 차선, 레이더와 경로 정보 |
+| 정보 표시 | `ShowDebugUI`, `ShowTpms`, `ShowDateTime`, `ShowPathEnd`, `ShowDeviceState`, `ShowLaneInfo`, `ShowRadarInfo`, `ParallaxHorn`, `ShowRouteInfo`, `ShowPlotMode` | 주행 화면의 디버그, 타이어, 시간, 차선, 레이더와 경로 정보 |
 | 경로 표시 | `ShowPathMode`, `ShowPathColor`, `ShowPathColorCruiseOff`, `ShowPathModeLane`, `ShowPathColorLane` | 레인리스·레인모드·크루즈 OFF 상태의 경로 모양과 색상 |
 | 밝기·주행화면 | `ShowCustomBrightness`, `ShowModelView`, `ShowCameraWithCluster` | 주행 중 밝기, 카메라·모델 표시 조합과 외부 HUD 연결 중 본체 카메라 표시 |
 | 외부 HUD·기본 | `ClusterHud`, `ClusterHudBrightness`, `ClusterHudOrientation`, `ClusterHudMirror`, `ClusterHudTheme`, `ClusterNaviMapTheme`, `ClusterNaviMapType`, `ClusterNaviMapFps` | TURZX 외부 HUD, 밝기, 화면 회전, 미러링과 지도 테마 |
 | 외부 HUD·화면·카메라 | `ClusterHudEncoder`, `ClusterHudScreenMode`, `ClusterHudPanelLayout`, `ClusterHudCameraViewMode` | 인코더와 화면·카메라·좌우 패널 구성 |
 | 외부 HUD·레이더 표시 | `ClusterHudRadarInfo`, `ClusterHudRadarDisplay`, `ClusterHudRadarSourceColor` | 외부 HUD의 레이더 정보와 색상 |
 | 외부 HUD·디버그 | `ClusterHudDebug` | 진단 정보 |
+
+**화면 표시 → 정보 표시 → Parallax 경적 예측 표시** (`ParallaxHorn`, 기본 꺼짐)는 Jetson Parallax V4.1.3이 활성인 동안 콤마 카메라 화면 상단에 운전자가 경적을 누를 확률을 표시합니다. `now`는 현재, `2s`와 `4s`는 각각 지금부터 2초와 4초 이내입니다. 어느 하나가 5% 이상이면 글자가 더 밝아집니다. 경고가 표시 중이거나 최신 예측이 없으면 숨깁니다. 실제 경적, 경고음, 조향과 가감속에 영향을 주지 않습니다.
 
 ARS 표시 스트림을 지원하는 RAV4 2022에서는 장치 기본 주행 화면의 `ShowRadarInfo=3`이
 제어용 앞차 목록과 분리한 옆 차선 객체도 표시합니다. 1/2와 다른 수신기의 동작은 유지합니다.
@@ -565,7 +571,7 @@ CCNC 계기판(`CcncClusterDisplay`에 적은 차량):
 
 Carrot Web의 **도구 → Nav Map / 내비 지도**에서 지도를 보고 목적지를 검색·선택하거나 취소합니다. **설정 → 네트워크 → Mapbox**에 Public 키를 먼저 등록하세요. Secret 키는 이 기능에 필요하지 않습니다. 목적지는 재시작 후에도 유지합니다. Waze 제한속도·단속 정보와 Mapbox 경로·회전 안내를 함께 사용할 수 있습니다. 당근내비가 연결되면 당근내비 속도·TBT·경로를 우선하며, 당근내비 경로가 비어 있어도 저장된 Mapbox 경로를 섞어 쓰지 않습니다.
 
-지도는 onroad에서 위치와 안내가 유효할 때 생성됩니다. USB 화면은 `ClusterHudScreenMode=7`로 주행 화면 오른쪽에 같은 이미지를 표시합니다. N16 Nav는 eGPU와 Jetson 모두에서 내비 경로 입력을 사용합니다. Flip Flop, Light speed, Light speed 2, Springbock은 NOO를 지원하지 않습니다. 내부 모델(CD210 또는 Scarab)은 외부 모델과 별도로 선택하며 운전자 감시 모델은 바뀌지 않습니다. Mapbox 검색·경로·타일은 네트워크와 사용 가능한 계정/키가 필요하며, 저장 가능한 검색 결과를 요청하므로 Permanent Geocoding 권한이 필요합니다. [설계·검증 범위](../../nav_model_integration_20261012.md)를 참고하세요.
+지도는 onroad에서 위치와 안내가 유효할 때 생성됩니다. USB 화면은 `ClusterHudScreenMode=7`로 주행 화면 오른쪽에 같은 이미지를 표시합니다. N16 Nav는 eGPU와 Jetson 모두에서 내비 경로 입력을 사용합니다. Flip Flop, Light speed, Light speed 2, 일반 Springbock은 NOO를 지원하지 않습니다. [외부 모델 변경](carrot-web.md) 창에서 두 Springbock 모델의 Jetson Parallax 버전과 주의 사항을 확인할 수 있습니다. 버전 줄을 누르면 이전 버전에서 달라진 점을 볼 수 있습니다. **⚠ 주의 · Springbock NOO v8**을 선택하고 확인하면 Jetson에서 경로 입력을 사용할 수 있습니다. eGPU에는 일반 Springbock이 적용됩니다. 실험 모델이므로 정차 후 시동을 끄고 콤마와 Jetson을 재부팅하세요. 내부 모델(CD210, Scarab, K-model Nav) 중 K-model Nav는 외부 장치 없이 NOO를 지원합니다. 내부 모델은 외부 모델과 별도로 선택하며 운전자 감시 모델은 바뀌지 않습니다. Mapbox 검색·경로·타일은 네트워크와 사용 가능한 계정/키가 필요하며, 저장 가능한 검색 결과를 요청하므로 Permanent Geocoding 권한이 필요합니다. [설계·검증 범위](../../nav_model_integration_20261012.md)를 참고하세요.
 # 앞차 브레이크등 관찰 (시험)
 
 신호감지 설정의 **앞차 브레이크등 관찰**(`LeadBrakeLights`)은 기본 OFF입니다.

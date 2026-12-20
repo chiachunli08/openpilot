@@ -70,6 +70,7 @@ class UIState:
         "lateralPlan",
         "customReservedRawData0",
         "customReservedRawData1",
+        "obdData",
       ]
     )
 
@@ -121,6 +122,7 @@ class UIState:
     self.usbgpu_active: bool = False
     self.usbgpu_startup_failed: bool = False
     self.jetlink_badge = None
+    self.obd_ble_dongle: bool = False  # a BLE OBD dongle is picked (ObdBleAddress): mici side column (obdData)
 
     self.update_params()
 
@@ -224,6 +226,7 @@ class UIState:
     self.show_debug_ui = self.params.get_int("ShowDebugUI")
     self.show_date_time = self.params.get_int("ShowDateTime")
     self.show_radar_info = self.params.get_int("ShowRadarInfo")
+    self.parallax_horn = self.params.get_bool("ParallaxHorn")
     self.show_brightness_ratio: float = self.params.get_int("ShowCustomBrightness") / 100.0
     self.show_model_view = self.params.get_int("ShowModelView")
     self.share_data = self.params.get_bool("ShareData")
@@ -241,6 +244,7 @@ class UIState:
     self.usbgpu_recovery_badge = recovery_badge(read_egpu_recovery())
     from openpilot.common.jetlink_status import badge
     self.jetlink_badge = badge()
+    self.obd_ble_dongle = bool(self.params.get("ObdBleAddress"))
 
     self._param_update_time = time.monotonic()
 
