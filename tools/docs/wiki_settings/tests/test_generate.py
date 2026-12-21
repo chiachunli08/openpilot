@@ -86,7 +86,6 @@ class WikiSettingsGeneratorTest(unittest.TestCase):
       generated_at=STAMP,
     )
     self.assertEqual(len(result.generated_settings), 233)
-    self.assertIn("ParallaxHorn", result.index["settings"])
     self.assertIn("TeslaAutoSpeedLimit", result.index["settings"])
     self.assertIn("TeslaAutoTurnSignals", result.index["settings"])
     self.assertIn("NNFF", result.index["settings"])

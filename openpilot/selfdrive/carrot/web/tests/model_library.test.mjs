@@ -179,11 +179,12 @@ function assertModelCard(editor) {
   const metadata = JSON.parse(readFileSync(new URL('../../../modeld/parallax/heads/model_card.json', import.meta.url), 'utf8'));
   const card = editor.querySelector('details');
   assert.ok(card.querySelector('summary').textContent.includes(metadata.name + ' · ' + metadata.id));
-  assert.deepEqual(metadata.sections.map(section => section.title), ['better', 'watch for']);
+  assert.deepEqual(metadata.sections.map(section => section.title), ['watch for']);
+  assert.deepEqual(metadata.sections[0].items, ['Highway lane wander', 'Still does not stop for walkers']);
+  assert.match(card.querySelector('summary').textContent, /Changes from V4\.2\.2/);
   assert.equal(card.children.length, 2);
-  assert.match(card.children[1].textContent, /driver takeovers/);
-  assert.match(card.children[1].textContent, /visual only and off by default/);
-  assert.ok(editor.children.some(e => e.textContent?.includes('cross traffic') && e.textContent.includes('pedestrians')));
+  assert.match(card.children[1].textContent, /82 more minutes of driving/);
+  assert.ok(editor.children.some(e => e.textContent?.includes('pedestrians')));
 }
 
 test('show the card for standard Springbock only inside the model editor and clear it after switching', () => {
