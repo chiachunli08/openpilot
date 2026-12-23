@@ -1,6 +1,7 @@
 """Bounded optional learner observations; never admission or publisher proof."""
 
-_SERVICES = ('deviceMotion', 'extrinsicsCalibration', 'carState', 'driverMonitoringState')
+# SP-FORK (m3-nodm-sp): driverMonitoringState excluded — DM processes are disabled
+_SERVICES = ('deviceMotion', 'extrinsicsCalibration', 'carState')
 
 
 def _snapshot(collector, sm, now_ns, reason):

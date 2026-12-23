@@ -48,7 +48,8 @@ class GlobalRuntime:
 
     self._calibration_lifecycle = ConsumerCalibrationLifecycle()
     self._calibration_pending: tuple[str, int] | None = None
-    self.health_services = ('carState', 'modelV2', 'vehicleParameters', 'lateralDelay', 'driverMonitoringState', 'extrinsicsCalibration')
+    # SP-FORK (m3-nodm-sp): driverMonitoringState is never published (DM disabled), so it cannot gate FLM.
+    self.health_services = ('carState', 'modelV2', 'vehicleParameters', 'lateralDelay', 'extrinsicsCalibration')
     try:
       self.descriptor = selected_descriptor(cp, ci, controller)
       if self.descriptor is not None and self.descriptor.domain not in ('torque', 'torque_pid'):
@@ -301,7 +302,6 @@ class GlobalRuntime:
         ('carState', 100_000_000),
         ('modelV2', 150_000_000),
         ('vehicleParameters', 150_000_000),
-        ('driverMonitoringState', 150_000_000),
         ('lateralDelay', 500_000_000),
         ('extrinsicsCalibration', 500_000_000),
       )

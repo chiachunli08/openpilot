@@ -72,7 +72,7 @@ def source_receiver(services):
   # Wake on the actual motion/native/state delivery rather than waiting for
   # another CarState. All envelope, source-age and current authority checks
   # still run on the real received messages.
-  queued_services = {'deviceMotion', 'driverMonitoringState'} & set(services)
+  queued_services = {'deviceMotion'} & set(services)
 
   class SourceReceiver(messaging.SubMaster):
     def update_msgs(self, cur_time, msgs):
@@ -1133,7 +1133,7 @@ def main():
     'pandaStates',
     'lateralDelay',
     'vehicleParameters',
-    'driverMonitoringState',
+    # SP-FORK (m3-nodm-sp): driverMonitoringState excluded — DM processes are disabled
     'onroadEvents',
     'aolSafetyWire',
   ]

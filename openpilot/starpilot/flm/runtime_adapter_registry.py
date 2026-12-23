@@ -579,7 +579,8 @@ def physical_observer(sm, cp, collector, now_ns, *, distinguish_pending=False):
     collector._physical_pose_context = None
     return None
 
-  services = ('deviceMotion', 'extrinsicsCalibration', 'carState', 'lateralDelay', 'driverMonitoringState')
+  # SP-FORK (m3-nodm-sp): driverMonitoringState excluded — DM processes are disabled
+  services = ('deviceMotion', 'extrinsicsCalibration', 'carState', 'lateralDelay')
   if not sm.all_checks(list(services)):
     return reject()
   try:
@@ -685,7 +686,7 @@ def physical_observer(sm, cp, collector, now_ns, *, distinguish_pending=False):
       or cs.brakePressed
       or cs.regenBraking
       or any(str(button.type) == 'cancel' for button in cs.buttonEvents)
-      or sm['driverMonitoringState'].noResponseForceDecel
+      # SP-FORK (m3-nodm-sp): noResponseForceDecel is always False with DM disabled
     )
     fault = bool(cs.canTimeout or not cs.canValid or cs.steerFaultTemporary or cs.steerFaultPermanent or cs.accFaulted)
     if override or fault:
@@ -795,7 +796,8 @@ def original_source_pose_observer(sm, cp, collector, now_ns, *, distinguish_pend
     collector.reset_original_source_capture('original_source_unavailable')
     return None
 
-  services = ('deviceMotion', 'extrinsicsCalibration', 'carState', 'driverMonitoringState')
+  # SP-FORK (m3-nodm-sp): driverMonitoringState excluded — DM processes are disabled
+  services = ('deviceMotion', 'extrinsicsCalibration', 'carState')
   if not sm.all_checks(list(services)):
     return reject('receiver_health')
   try:
@@ -958,7 +960,7 @@ def original_source_pose_observer(sm, cp, collector, now_ns, *, distinguish_pend
       or cs.brakePressed
       or cs.regenBraking
       or any(str(button.type) == 'cancel' for button in cs.buttonEvents)
-      or sm['driverMonitoringState'].noResponseForceDecel
+      # SP-FORK (m3-nodm-sp): noResponseForceDecel is always False with DM disabled
     )
     fault = bool(cs.canTimeout or not cs.canValid or cs.steerFaultTemporary or cs.steerFaultPermanent or cs.accFaulted)
     if override or fault:
