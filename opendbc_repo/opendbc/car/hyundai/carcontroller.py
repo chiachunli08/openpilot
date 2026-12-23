@@ -900,6 +900,8 @@ class CarController(CarControllerBase):
                   fallback_lead(CS.torque_ev_camera_lead, hud_control.leadVisible, self.torque_ev_floor_boot_ns))
           acc_options = torque_ev_scc_options(show_cruise,
                                                CC.actuators.longControlState, lead)
+          if self.CP.carFingerprint == CAR.HYUNDAI_IONIQ_5 and self.CP.flags & HyundaiFlags.CANFD_CAMERA_SCC:
+            acc_options["camera_hud_speed"] = CS.out.vEgo
           if (kona_handoff and CC.longActive and not CC.cruiseControl.override and stopping and
               not (CS.out.standstill or CS.out.brakePressed or CS.out.gasPressed or hud_control.leadVisible or lead.visible) and
               0.0 < CS.out.vEgo < 3.0 and self.CP.stopAccel - 0.02 <= accel < 0.0 and accel >= self.accel_last - 0.02):

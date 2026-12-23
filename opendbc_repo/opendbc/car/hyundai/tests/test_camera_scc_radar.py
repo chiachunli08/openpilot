@@ -33,8 +33,9 @@ def test_admit_only_complete_bank_on_its_bus(car, family, start, count, width):
 
 @pytest.mark.parametrize('family,start,count,slot,state', [(1, 0x210, 16, '1_', 2), (2, 0x3A5, 32, '', 3)])
 @pytest.mark.parametrize('fw,sign', [(b'\xf1\x00CV1_ RDR 1.0', 1), (b'\xf1\x00NX4__ 1.0', -1)])
-def test_actual_parser(family, start, count, slot, state, fw, sign):
-  cp = params(fw=fw)
+@pytest.mark.parametrize('car', [CAR.KIA_EV6, CAR.HYUNDAI_IONIQ_5])
+def test_actual_parser(family, start, count, slot, state, fw, sign, car):
+  cp = params(car, fw=fw)
   bank = dict.fromkeys(range(start, start + count), 32 if family == 1 else 24)
   selected = camera_radar_track_family(cp, {0: {}, 1: bank, 2: {}}, cp.carFw)
   assert selected == family

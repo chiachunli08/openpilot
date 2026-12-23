@@ -357,6 +357,18 @@ class TestHyundaiCanfdLFASteeringLongBase(HyundaiCanfdLongitudinalMixin, Hyundai
     super().test_tester_present_allowed(ecu_disable=not self.EXTRA_SAFETY_PARAM & HyundaiSafetyFlags.CAMERA_SCC)
 
 
+class TestHyundaiIoniq5CameraSccFca(unittest.TestCase):
+  def test_factory_fca_forwarding(self):
+    safety = libsafety_py.libsafety
+    if safety.set_safety_hooks(CarParams.SafetyModel.allOutput, 0) != 0:
+      self.skipTest("Alpha Longitudinal requires a debug safety build")
+    param = HyundaiSafetyFlags.EV_GAS | HyundaiSafetyFlags.CAMERA_SCC | HyundaiSafetyFlags.LONG
+    self.assertEqual(safety.set_safety_hooks(CarParams.SafetyModel.hyundaiCanfd, param), 0)
+    safety.init_tests()
+    self.assertEqual(safety.safety_fwd_hook(2, 0x160), 0)
+    self.assertFalse(safety.safety_tx_hook(common.make_msg(0, 0x160, 16)))
+
+
 @parameterized_class(ALL_GAS_EV_HYBRID_COMBOS)
 class TestHyundaiCanfdLFASteeringLong(TestHyundaiCanfdLFASteeringLongBase):
   @classmethod

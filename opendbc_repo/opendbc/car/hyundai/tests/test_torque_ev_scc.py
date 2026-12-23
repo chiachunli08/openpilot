@@ -71,6 +71,42 @@ def test_actual_controller_scc_fields_and_cadence(cp, enabled, override, availab
   assert stamps == [(stamps[0] + offset) % 256 for offset in range(3)]
 
 
+@pytest.mark.parametrize("enabled,visible,gap,status,target,bars", [
+  (True, True, 3, 2, 35.0, 2),
+  (True, False, 0, 0, 35.0, 2),
+  (False, True, 0, 1, 204.6, 4),
+])
+def test_ioniq5_camera_scc_cluster_and_factory_fca(enabled, visible, gap, status, target, bars):
+  fingerprint = gen_empty_fingerprint()
+  fingerprint[0].update({0x1CF: 8, 0x175: 24})
+  fingerprint[2].update({0x12A: 16, 0x160: 16, 0x1A0: 32})
+  cp = CarInterface.get_params(CAR.HYUNDAI_IONIQ_5, fingerprint, [], True, False, False)
+  assert eligible(cp)
+  controller = CarController(DBC[cp.carFingerprint], cp)
+  lead = CANFDLeadObservation(visible, 28.0, -2.0, 1)
+  controller.torque_ev_lead_inputs = SimpleNamespace(update=lambda *_: select_lead(
+    lead, None, hud_visible=False, observed_ns=2, epoch_floor_ns=0))
+  command = structs.CarControl()
+  command.enabled = enabled
+  command.hudControl.leadDistanceBars = 2
+  state = SimpleNamespace(
+    out=structs.CarState(vEgo=20.0, gearShifter=structs.CarState.GearShifter.drive),
+    torque_ev_camera_lead=None,
+  )
+  state.out.cruiseState.available = True
+  packets = controller.create_canfd_msgs(False, 0, 60.0, 0.8, False, command.hudControl, state, command, 10_000_000)
+  assert not any(packet[0] == 0x160 for packet in packets)
+  parser = CANParser(DBC[cp.carFingerprint][Bus.pt], [("SCC_CONTROL", 50)], 0)
+  parser.update([(10_000_000, packets)])
+  values = parser.vl["SCC_CONTROL"]
+  assert values["ObjGap"] == gap
+  assert values["SCC_ObjSta"] == status
+  assert values["NEW_SIGNAL_15"] == pytest.approx(target)
+  assert values["DISTANCE_SETTING"] == bars
+  assert values["aReqValue"] == pytest.approx(0.8 if enabled else 0.0)
+  assert values["aReqRaw"] == pytest.approx(0.8 if enabled else 0.0)
+
+
 def test_lead_priority_and_expiry():
   radar = CANFDLeadObservation(True, 26.0, -2.0, 2)
   camera = CANFDLeadObservation(True, 12.0, -1.0, 2)

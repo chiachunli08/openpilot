@@ -210,6 +210,8 @@ def create_acc_cancel(packer, CP, CAN, cruise_info_copy):
       "ZEROS_9",
       "CRUISE_STANDSTILL",
       "ZEROS_5",
+      "ObjGap",
+      "ZEROS_11",
       "DISTANCE_SETTING",
       "VSetDis",
     ]}
@@ -251,7 +253,7 @@ def create_lfahda_cluster(packer, CAN, enabled, *, lfa_icon=None, stock_cluster=
 
 def create_acc_control(packer, CAN, enabled, accel_last, accel, stopping, gas_override, set_speed, hud_control,
                        *, direct_accel=False, main_mode_acc=1, jerk_upper=3.0, jerk_lower=None, raw_accel=None,
-                       lead_distance=None, lead_rel_speed=None, lead_visible=None, camera_scc=False):
+                       lead_distance=None, lead_rel_speed=None, lead_visible=None, camera_scc=False, camera_hud_speed=None):
   jerk = 5
   jn = jerk / 50
   if not enabled or gas_override:
@@ -290,6 +292,20 @@ def create_acc_control(packer, CAN, enabled, accel_last, accel, stopping, gas_ov
 
   if camera_scc:
     values["ZEROS_6"] = 0x100
+    if camera_hud_speed is not None and np.isfinite(camera_hud_speed):
+      # Camera SCC cluster fields from sunnypilot/opendbc f8225388.
+      v_ego = max(camera_hud_speed, 0.0)
+      bars = hud_control.leadDistanceBars
+      follow_time = {1: 1.25, 2: 1.45, 3: 1.75}.get(bars, 1.45)
+      target_distance = min(204.6, 6.0 + follow_time * v_ego)
+      values["NEW_SIGNAL_15"] = target_distance if enabled else 204.6  # target distance line
+      values["DISTANCE_SETTING"] = bars if enabled else 4 if main_mode_acc else 0
+      if lead_visible:
+        following = object_distance < 1.2 * target_distance or hud_control.setSpeed - v_ego > 1.0
+        values["SCC_ObjSta"] = 2 if enabled and not gas_override and following else int(enabled or main_mode_acc)
+        if enabled:
+          headway = (object_distance - 4.0) / max(v_ego, 0.3)
+          values["ObjGap"] = 2 + sum(headway >= threshold for threshold in (1.06, 1.37, 1.96))
   if lead_distance is not None or lead_rel_speed is not None or lead_visible is not None:
     values["ACC_ObjRelSpd"] = object_relative
   return packer.make_can_msg("SCC_CONTROL", CAN.ECAN, values)
