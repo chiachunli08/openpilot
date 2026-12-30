@@ -19,6 +19,7 @@ BOOL_DEFAULTS = {
   "DriveModeProfiles": False, "DriveModeAcceleration": True, "DriveModeDeceleration": True,
   "SubaruAvhStartup": False,
   "SubaruStopStartOff": False,
+  "NavModelInputs": False,
   "ToyotaDashDistanceSync": False,
   "ToyotaEnhancedBsm": False,
   "SubaruSNG": False,

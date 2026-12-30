@@ -13,7 +13,7 @@ from unittest.mock import patch
 from openpilot.common.test import require_value
 from openpilot.starpilot.models.catalog import ARTIFACT_ABI, BUNDLED_CURRENT, CATALOG_PATH, DEFAULT_SMALL, MANIFEST_VERSION
 from openpilot.starpilot.models.manager import (
-  ModelError, ModelManager, atomic_json, catalog, preferences, randomize_next_start, resolve_runtime, validate_manifest,
+  TESTING_CATALOG, ModelError, ModelManager, atomic_json, catalog, preferences, randomize_next_start, resolve_runtime, validate_manifest,
 )
 
 
@@ -74,6 +74,8 @@ class ModelManagerTest(unittest.TestCase):
     self.bad = False
 
     def request(url, timeout):
+      if url == TESTING_CATALOG:
+        return io.BytesIO(CATALOG_PATH.read_bytes())
       self.assertTrue(url.startswith('https://huggingface.co/buckets/StarPilot-Driving/StarPilot-Resources/resolve/'))
       self.urls.append(url)
       if '/manifests/' in url:
@@ -893,6 +895,96 @@ class ModelManagerTest(unittest.TestCase):
     known = dict(self.row, version="v16" if self.row["version"] != "v16" else "v15")
     with self.assertRaises(ModelError):
       validate_manifest({**good, "models": [known]})
+
+  def test_hairpin_needs_navigation_for_selection_and_runtime(self):
+    self.manager.nav_enabled = lambda: False
+    with self.assertRaisesRegex(ModelError, "Experimental Navigation"):
+      self.manager.action("active", {"profile": "big", "model": "hairpin"})
+    self.manager.nav_enabled = lambda: True
+    with patch.object(self.manager, "_installed", return_value=True):
+      self.manager.action("active", {"profile": "big", "model": "hairpin"})
+    self.assertEqual(preferences(self.root)["big"], "hairpin")
+    with patch("openpilot.starpilot.models.manager.nav_models_enabled", return_value=True), \
+         patch("openpilot.starpilot.models.manager.verified_artifact", return_value=Path("test")):
+      selection = resolve_runtime(True, root=self.root)
+      self.assertTrue(selection.allow_big)
+      self.assertEqual(selection.big_id, "hairpin")
+      self.assertFalse(resolve_runtime(False, root=self.root).allow_big)
+    with patch("openpilot.starpilot.models.manager.nav_models_enabled", return_value=False), \
+         patch("openpilot.starpilot.models.manager.verified_artifact", return_value=Path("test")):
+      from openpilot.starpilot.models.manager import requested_runtime_id
+      self.manager.nav_enabled = lambda: False
+      self.assertEqual(requested_runtime_id(True, root=self.root), DEFAULT_SMALL)
+      self.assertEqual(self.manager.snapshot()["activeBigModel"], "")
+      self.assertFalse(resolve_runtime(True, root=self.root).allow_big)
+      saved = preferences(self.root) | {"randomizer": True}
+      atomic_json(self.root / "preferences.json", saved)
+      choices = []
+      randomize_next_start(True, root=self.root, chooser=lambda ids: choices.extend(ids) or ids[0])
+      self.assertNotIn("hairpin", choices)
+      self.assertNotIn("n16-nav", choices)
+
+  def test_bundled_navigation_models_and_new_testing_entries_are_visible_after_refresh(self):
+    from openpilot.starpilot.models.catalog import model_entries
+
+    def rows():
+      return {m["value"]: m for m in self.manager.snapshot()["models"]}
+
+    initial = rows()
+    for mid in ("hairpin", "n16-nav"):
+      self.assertTrue(initial[mid]["navAware"] and initial[mid]["requiresGpu"] and initial[mid]["downloadAvailable"])
+    self.assertEqual([mid for mid, row in initial.items() if row.get("navRecommended")], ["hairpin"])
+    self.assertNotIn("next-turn", model_entries(self.root))
+    source = json.loads(CATALOG_PATH.read_text())
+    nav = next(row for row in source["models"] if row["id"] == "hairpin")
+    source["models"] = [dict(nav, id="next-turn", name="Next Turn", nav_aware=True), dict(nav, name="Wrong name")]
+    original = self.manager.opener
+
+    def request(url, timeout):
+      if url == TESTING_CATALOG:
+        return io.BytesIO(json.dumps(source).encode())
+      return original(url, timeout)
+
+    self.manager.opener = request
+    self.manager.action("refresh_manifest", {})
+    assert self.manager.worker is not None
+    self.manager.worker.join(3)
+    self.assertEqual(self.manager.progress, "Catalog updated")
+    self.assertTrue(rows()["next-turn"]["navAware"])
+    self.assertEqual(rows()["hairpin"]["label"], "Hairpin")
+    self.assertEqual(model_entries(self.root)["next-turn"].name, "Next Turn")
+    source["generation"] = "incompatible"
+    source["models"][0]["id"] = "incompatible"
+    with self.assertLogs(level="INFO"):
+      self.manager._refresh_testing_catalog()
+    self.assertNotIn("incompatible", rows())
+    self.assertIn("next-turn", rows())
+
+  def test_jetlink_refresh_preserves_the_last_valid_index_and_updates_the_main_catalog(self):
+    from jetlink.registry.index import INDEX_URL, SCHEMA
+    index = {"schema": SCHEMA, "models": [{"ref": "a" * 40, "oid": "b" * 64, "size": 100, "name": "Remote"}]}
+    original = self.manager.opener
+
+    def request(url, timeout):
+      if url == INDEX_URL:
+        return io.BytesIO(json.dumps(index).encode())
+      return original(url, timeout)
+
+    self.manager.opener = request
+    with patch.object(self.manager, "jetlink_owner") as owner:
+      owner.return_value.chooses_big.return_value = False
+      self.manager._refresh_jetlink()
+      self.assertIsNone(self.manager.jetlink_catalog.index())
+      owner.return_value.chooses_big.return_value = True
+      self.manager._refresh_jetlink()
+      self.assertEqual([m["name"] for m in self.manager.jetlink_catalog.models()], ["Remote"])
+      index["models"] = []
+      self.row["name"] = "Updated official model"
+      with self.assertLogs(level="WARNING"):
+        self.manager._refresh_jetlink()
+      self.manager._refresh()
+      self.assertEqual([m["name"] for m in self.manager.jetlink_catalog.models()], ["Remote"])
+      self.assertEqual(catalog(self.root)[self.row["id"]]["name"], "Updated official model")
 
   def test_remote_metadata_cache_refresh_and_root_isolation(self):
     from openpilot.starpilot.models.catalog import BY_ID, model_entries

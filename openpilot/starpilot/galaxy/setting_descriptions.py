@@ -56,6 +56,7 @@ DESCRIPTIONS = {
   'AlwaysOnLateral': 'Keeps steering assistance available independently of cruise control on supported vehicles.',
   'AolBrakePauseSpeedMps': 'Pauses Always On Lateral during braking below this speed. Zero disables this brake-speed pause.',
   'NostalgiaMode': 'Lets the Ioniq 5 or Ioniq 6 left paddle pause acceleration and braking while Always On Lateral keeps steering.',
+  'NavModelInputs': 'Feed the route and next maneuver to Chestnut models. Download the region in Navigation, Maps. Applies next drive.',
   'TurnAssist': 'Uses steering-angle feedback to assist rolling low-speed turns above the vehicle minimum steering speed.',
   'LateralControllerSelection': 'Chooses the stock steering controller or the vehicle-specific StarPilot controller.',
   'ForceAutoTuneOff': ('StarPilot’s FLM tuning will attempt to automatically correct torque profiles as you drive. ' +

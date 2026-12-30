@@ -550,6 +550,11 @@ def main(demo=False):
 
   publish_state = PublishState()
   params = Params()
+  from openpilot.starpilot.navigation.nav_model_feed import ModelFeed
+  nav_model = model
+  if isinstance(model, LaboratoryPair):
+    nav_model = model.lateral if model.lateral.chestnut else model.longitudinal
+  nav_inputs = ModelFeed.open(params, nav_model)
   chestnut_state = ChestnutGpuState(pm, model.chestnut) if CHESTNUT else None
 
   # setup filter to track dropped frames
@@ -676,6 +681,9 @@ def main(demo=False):
       'traffic_convention': traffic_convention,
       'action_t': np.array([lat_action_t, long_action_t], dtype=np.float32),
     }
+
+    if nav_inputs is not None and model is not small_model:
+      nav_inputs.fill(nav_model, inputs, vec_desire)
 
     if not sm['carControl'].latActive:
       prev_action.desiredCurvature = sm['controlsState'].curvature

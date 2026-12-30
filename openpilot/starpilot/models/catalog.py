@@ -81,7 +81,7 @@ def model_entries(root: Path | None = None) -> dict[str, ModelEntry]:
   """Resolve validated cached metadata without mutating the bundled catalog."""
   from openpilot.starpilot.models.manager import ROOT
   root = ROOT if root is None else root
-  identities = (_document_identity(CATALOG_PATH), _document_identity(root / "catalog.json"))
+  identities = tuple(_document_identity(path) for path in (CATALOG_PATH, root / "catalog.json", root / "testing-catalog.json"))
   return _cached_entries(root, identities).copy()
 
 

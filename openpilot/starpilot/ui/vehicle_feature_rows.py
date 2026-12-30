@@ -35,6 +35,11 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
                        "Hold the brake for over one second at a complete stop with cruise main on and cruise disengaged. " +
                        "Holds until you press the gas; normal cruise stop-and-go is unchanged. Applies after the next startup.")
   rows.extend([replace(row, available=row.available and self._readable("ToyotaAutoHold"), capability=capability)] if capability is not None else [])
+  navigation = self._experimental_navigation_capability()
+  if navigation is not None:
+    row = self._bool_row("NavModelInputs", "Experimental Navigation", parked and self.authority("parked_preferences"),
+                         "Feed the route and next turn to Chestnut models. Get the region under Navigation → Maps in Galaxy. Applies next drive.")
+    rows.append(replace(row, available=row.available and self._readable("NavModelInputs"), capability=navigation))
   gap_capability = self._toyota_dash_gap_capability()
   if gap_capability is not None:
     row = self._bool_row("ToyotaDashDistanceSync", "Match Toyota Dash Distance", configurable and parked and self.authority("parked_preferences"),

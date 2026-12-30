@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from openpilot.starpilot.models.catalog import model_entries, BUNDLED_CURRENT, GENERATION
+from openpilot.starpilot.models.nav_models import NAV_LOCKED, nav_models_enabled, navigation_model
 from openpilot.starpilot.models.manager import (
   ModelError, ModelManager, ARTIFACT_ABI, COMPILER_REVISION, artifact_entry, artifact_path, atomic_json, catalog, read_json, state_lock, verified_artifact,
 )
@@ -95,6 +96,8 @@ def validate_configuration(value: dict, root: Path | None = None) -> None:
     if _big_pair(value, entries):
       raise ModelError(BIG_PAIR_UNAVAILABLE)
     rows = catalog(root) if root is not None else catalog()
+    if any(navigation_model(rows[value[key]]) for key in ("lateralModel", "longitudinalModel")) and not nav_models_enabled():
+      raise ModelError(NAV_LOCKED)
     if not any(rows[value[key]].get('uses_external_gpu') or laboratory_variant(value[key], rows) == 'amd'
                for key in ('lateralModel', 'longitudinalModel')):
       raise ModelError('Choose at least one model with a Chestnut variant')
@@ -122,13 +125,17 @@ class ModelLaboratory:
       parked, gpu = owner.parked(), owner.gpu_present()
       job = owner._job_status()
       models = []
+      nav_enabled = owner.nav_enabled()
       for mid, row in entries.items():
         small = not row.get("uses_external_gpu", False)
         eligible = row.get("version") in {f"v{i}" for i in range(8, 17)}
         artifact = artifact_entry(mid, entries, laboratory_variant(mid, entries)) if eligible else {}
         published = "artifact_sha256" in artifact
         installed, checking = owner._snapshot_installed(mid, row, laboratory_variant(mid, entries)) if published else (False, False)
-        if not eligible:
+        if navigation_model(row) and not nav_enabled:
+          eligible = False
+          state, reason = "unsupported", NAV_LOCKED
+        elif not eligible:
           state, reason = "unsupported", "This model is not available for combining."
         elif not published:
           state, reason = "unpublished", "A compatible artifact has not been published for this model."

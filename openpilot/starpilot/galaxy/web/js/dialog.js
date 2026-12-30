@@ -14,7 +14,8 @@ export const GxDialog = {
   },
   template: `<Teleport to="body"><dialog ref="dialog" v-bind="$attrs" class="gx-card gx-settings__dialog gx-dialog"
     :role="alert ? 'alertdialog' : 'dialog'" :aria-labelledby="labelledby" :aria-describedby="describedby"
-    @cancel.prevent="$emit('close')" @click="backdrop"><slot></slot></dialog></Teleport>`,
+    @cancel.prevent="$emit('close')" @click="backdrop"><slot></slot>
+    <div v-if="$slots.actions" class="gx-settings__controls gx-actions gx-dialog__actions"><slot name="actions"></slot></div></dialog></Teleport>`,
 }
 
 export const GxSaveDialog = {

@@ -116,6 +116,13 @@ def jetlink_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return enabled(params)
 
 
+def nav_model(started: bool, params: Params, CP: car.CarParams) -> bool:
+  if not started or not params.get_bool("ChestnutActive"):
+    return False
+  from openpilot.starpilot.navigation.nav_model_feed import enabled
+  return enabled(params)
+
+
 def navigation(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and params.get_bool("NavigationEnabled")
 
@@ -167,6 +174,7 @@ procs = [
   PythonProcess("timed", "openpilot.system.timed", always_run, enabled=not PC),
   ModeldProcess("modeld", "openpilot.selfdrive.modeld.modeld", only_onroad),
   PythonProcess("navd", "openpilot.selfdrive.navigation.navd", navigation),
+  PythonProcess("navmapd", "openpilot.starpilot.navigation.navmapd", nav_model, enabled=COMMA_HARDWARE),
   PythonProcess("mapsd", "openpilot.selfdrive.navigation.mapsd", navigation),
   PythonProcess("vision_slc", "openpilot.starpilot.speed_limits.vision.producer", vision_slc_development),
   # SP-FORK (m3-nodm-sp): driver monitoring model disabled (personal use)
